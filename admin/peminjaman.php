@@ -33,11 +33,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         try {
             $pdo->beginTransaction();
-            $bkStmt = $pdo->prepare('SELECT judul, stok FROM koleksi WHERE id_koleksi = ? FOR UPDATE');
+            $bkStmt = $pdo->prepare('SELECT judul, stok, status FROM koleksi WHERE id_koleksi = ? FOR UPDATE');
             $bkStmt->execute([$idKoleksi]);
             $book = $bkStmt->fetch();
 
-            if (!$book || (int) $book['stok'] <= 0) {
+            if (!$book) {
+                $pdo->rollBack();
+                set_flash('error', 'Buku tidak ditemukan.');
+                redirect('admin/peminjaman.php');
+            }
+            if ($book['status'] === 'Sedang Perbaikan') {
+                $pdo->rollBack();
+                set_flash('error', 'Buku "' . $book['judul'] . '" sedang dalam perbaikan dan tidak dapat dipinjam.');
+                redirect('admin/peminjaman.php');
+            }
+            if ($book['status'] !== 'Tersedia' || (int) $book['stok'] <= 0) {
                 $pdo->rollBack();
                 set_flash('error', 'Stok buku sedang kosong / tidak tersedia.');
                 redirect('admin/peminjaman.php');
@@ -72,7 +82,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect('admin/peminjaman.php');
     }
 
-    if ($action === 'approve' || $action === 'reject' || $action === 'return' || $action === 'delete') {
+    if ($action === 'return' || $action === 'delete') {
         $idPinjam = (int) ($_POST['id_pinjam'] ?? 0);
         if ($idPinjam <= 0) {
             redirect('admin/peminjaman.php');
@@ -98,51 +108,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $idKoleksi = (int) $loan['id_koleksi'];
             $idTeman = (int) $loan['id_teman'];
 
-            if ($action === 'approve') {
-                if ($loan['status'] !== 'Menunggu') {
-                    $pdo->rollBack();
-                    set_flash('error', 'Hanya pengajuan berstatus Menunggu yang dapat disetujui.');
-                    redirect('admin/peminjaman.php');
-                }
-                if ((int) $loan['stok'] <= 0) {
-                    $pdo->rollBack();
-                    set_flash('error', 'Stok buku sudah habis.');
-                    redirect('admin/peminjaman.php');
-                }
-                $newStatus = $loan['batas_kembali'] < date('Y-m-d') ? 'Terlambat' : 'Dipinjam';
-                $pdo->prepare('UPDATE pinjam_koleksi SET status = ? WHERE id_pinjam = ?')->execute([$newStatus, $idPinjam]);
-                $pdo->prepare('UPDATE koleksi SET stok = stok - 1 WHERE id_koleksi = ?')->execute([$idKoleksi]);
-                sync_koleksi_status($pdo, $idKoleksi);
-                $pdo->commit();
-
-                notify_user(
-                    $pdo,
-                    $idTeman,
-                    $idKoleksi,
-                    'Peminjaman Disetujui',
-                    'Pengajuan pinjam "' . $loan['judul'] . '" telah disetujui. Batas kembali: ' . tgl_indo($loan['batas_kembali']) . '.',
-                    'transaksi'
-                );
-                set_flash('success', 'Pengajuan peminjaman disetujui.');
-            } elseif ($action === 'reject') {
-                if ($loan['status'] !== 'Menunggu') {
-                    $pdo->rollBack();
-                    set_flash('error', 'Hanya pengajuan Menunggu yang dapat ditolak.');
-                    redirect('admin/peminjaman.php');
-                }
-                $pdo->prepare("UPDATE pinjam_koleksi SET status = 'Ditolak' WHERE id_pinjam = ?")->execute([$idPinjam]);
-                $pdo->commit();
-
-                notify_user(
-                    $pdo,
-                    $idTeman,
-                    $idKoleksi,
-                    'Pengajuan Ditolak',
-                    'Maaf, pengajuan peminjaman buku "' . $loan['judul'] . '" belum dapat disetujui.',
-                    'transaksi'
-                );
-                set_flash('info', 'Pengajuan peminjaman ditolak.');
-            } elseif ($action === 'return') {
+            if ($action === 'return') {
                 if (!in_array($loan['status'], ['Dipinjam', 'Terlambat'], true)) {
                     $pdo->rollBack();
                     set_flash('error', 'Buku ini tidak dalam status sedang dipinjam.');
@@ -158,14 +124,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 sync_koleksi_status($pdo, $idKoleksi);
                 $pdo->commit();
 
-                notify_user(
-                    $pdo,
-                    $idTeman,
-                    $idKoleksi,
-                    'Buku Dikembalikan',
-                    'Terima kasih! Pengembalian "' . $loan['judul'] . '" telah dicatat oleh Admin.',
-                    'transaksi'
-                );
                 set_flash('success', 'Pengembalian buku berhasil dicatat dan stok diperbarui.');
             } elseif ($action === 'delete') {
                 if (in_array($loan['status'], ['Dipinjam', 'Terlambat'], true)) {
@@ -188,7 +146,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $tab = trim((string) ($_GET['tab'] ?? 'Semua'));
-$validTabs = ['Semua', 'Dipinjam', 'Menunggu', 'Terlambat', 'Selesai'];
+$validTabs = ['Semua', 'Dipinjam', 'Terlambat', 'Selesai'];
 if (!in_array($tab, $validTabs, true)) {
     $tab = 'Semua';
 }
@@ -217,8 +175,8 @@ $stmt = $pdo->prepare($sql);
 $stmt->execute($params);
 $rows = $stmt->fetchAll();
 
-$borrowers = $pdo->query("SELECT id_teman, nama, email FROM teman WHERE peran = 'peminjam' AND status = 'Aktif' ORDER BY nama ASC")->fetchAll();
-$availBooks = $pdo->query("SELECT id_koleksi, judul, stok FROM koleksi WHERE stok > 0 ORDER BY judul ASC")->fetchAll();
+$borrowers = $pdo->query("SELECT id_teman, nama, no_hp FROM teman WHERE peran = 'peminjam' AND status = 'Aktif' ORDER BY nama ASC")->fetchAll();
+$availBooks = $pdo->query("SELECT id_koleksi, judul, stok FROM koleksi WHERE stok > 0 AND status = 'Tersedia' ORDER BY judul ASC")->fetchAll();
 
 render_layout_start($pdo, $user, 'Status Peminjaman', 'peminjaman');
 ?>
@@ -227,7 +185,7 @@ render_layout_start($pdo, $user, 'Status Peminjaman', 'peminjaman');
     <div>
         <div class="page-kicker">OPERASIONAL</div>
         <h1 class="page-title">Status Peminjaman</h1>
-        <p class="page-subtitle">Tinjau pengajuan, pantau tenggat, dan kelola pengembalian koleksi.</p>
+        <p class="page-subtitle">Catat peminjaman, pantau tenggat, dan kelola pengembalian koleksi.</p>
     </div>
     <button type="button" class="btn btn-primary" data-open-modal="newLoanModal">+ Catat Peminjaman</button>
 </div>
@@ -309,7 +267,7 @@ render_layout_start($pdo, $user, 'Status Peminjaman', 'peminjaman');
                     <select name="id_teman" class="form-control" required>
                         <option value="">-- Pilih Peminjam --</option>
                         <?php foreach ($borrowers as $br): ?>
-                            <option value="<?= (int) $br['id_teman'] ?>"><?= e($br['nama']) ?> (<?= e($br['email']) ?>)</option>
+                            <option value="<?= (int) $br['id_teman'] ?>"><?= e($br['nama']) ?> (<?= e($br['no_hp']) ?>)</option>
                         <?php endforeach; ?>
                     </select>
                 </div>
@@ -384,22 +342,7 @@ function openLoanDetail(loan) {
     const wrap = document.getElementById('ldActionsWrap');
     let html = '';
 
-    if (loan.status === 'Menunggu') {
-        html += `
-            <form method="POST" action="${loanActionUrl}">
-                ${csrfFieldHtml}
-                <input type="hidden" name="action" value="approve">
-                <input type="hidden" name="id_pinjam" value="${loan.id_pinjam}">
-                <button type="submit" class="btn btn-success btn-block">Setujui Peminjaman</button>
-            </form>
-            <form method="POST" action="${loanActionUrl}">
-                ${csrfFieldHtml}
-                <input type="hidden" name="action" value="reject">
-                <input type="hidden" name="id_pinjam" value="${loan.id_pinjam}">
-                <button type="submit" class="btn btn-outline btn-block" data-confirm="Tolak pengajuan peminjaman ini?">Tolak Pengajuan</button>
-            </form>
-        `;
-    } else if (loan.status === 'Dipinjam' || loan.status === 'Terlambat') {
+    if (loan.status === 'Dipinjam' || loan.status === 'Terlambat') {
         const today = new Date().toISOString().slice(0, 10);
         html += `
             <form method="POST" action="${loanActionUrl}">

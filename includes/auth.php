@@ -116,7 +116,7 @@ function current_user(PDO $pdo): ?array
             $stmt = $pdo->prepare('SELECT * FROM teman WHERE id_teman = ? LIMIT 1');
             $stmt->execute([(int) $parts[0]]);
             $candidate = $stmt->fetch();
-            if ($candidate && $candidate['status'] === 'Aktif') {
+            if ($candidate && $candidate['status'] === 'Aktif' && $candidate['peran'] === 'admin' && !empty($candidate['password'])) {
                 $expected = hash_hmac('sha256', $candidate['id_teman'] . '|' . $candidate['password'], APP_SECRET);
                 if (hash_equals($expected, $parts[1])) {
                     $_SESSION['user_id'] = (int) $candidate['id_teman'];
@@ -133,7 +133,7 @@ function current_user(PDO $pdo): ?array
     $stmt->execute([(int) $_SESSION['user_id']]);
     $user = $stmt->fetch();
 
-    if (!$user || $user['status'] !== 'Aktif') {
+    if (!$user || $user['status'] !== 'Aktif' || $user['peran'] !== 'admin') {
         unset($_SESSION['user_id']);
         clear_remember_cookie();
         return null;
@@ -156,10 +156,7 @@ function require_role(PDO $pdo, string $role): array
 {
     $user = require_login($pdo);
     if ($user['peran'] !== $role) {
-        if ($user['peran'] === 'admin') {
-            redirect('admin/dashboard.php');
-        }
-        redirect('peminjam/beranda.php');
+        redirect($user['peran'] === 'admin' ? 'admin/dashboard.php' : 'index.php');
     }
     return $user;
 }

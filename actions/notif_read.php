@@ -11,7 +11,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && verify_csrf()) {
     set_flash('success', 'Semua notifikasi telah ditandai dibaca.');
 }
 
-$fallback = $user['peran'] === 'admin' ? 'admin/dashboard.php' : 'peminjam/beranda.php';
+$fallback = 'admin/dashboard.php';
 $referer = $_SERVER['HTTP_REFERER'] ?? '';
 if ($referer && str_starts_with(parse_url($referer, PHP_URL_PATH) ?? '', base_path())) {
     header('Location: ' . $referer);

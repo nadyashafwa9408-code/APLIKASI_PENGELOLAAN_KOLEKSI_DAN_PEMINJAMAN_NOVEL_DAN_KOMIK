@@ -23,29 +23,19 @@ function nav_icon_svg(string $name): string
 
 function render_layout_start(PDO $pdo, array $user, string $pageTitle, string $activeMenu, string $globalSearch = ''): void
 {
-    $isAdmin = $user['peran'] === 'admin';
-    $menuItems = $isAdmin
-        ? [
-            ['key' => 'dashboard', 'label' => 'Dashboard', 'icon' => 'grid', 'href' => 'admin/dashboard.php'],
-            ['key' => 'buku', 'label' => 'Kelola Buku', 'icon' => 'book', 'href' => 'admin/buku.php'],
-            ['key' => 'kategori', 'label' => 'Kategori', 'icon' => 'tag', 'href' => 'admin/kategori.php'],
-            ['key' => 'peminjaman', 'label' => 'Peminjaman', 'icon' => 'clock', 'href' => 'admin/peminjaman.php'],
-            ['key' => 'pengguna', 'label' => 'Pengguna', 'icon' => 'users', 'href' => 'admin/pengguna.php'],
-            ['key' => 'riwayat', 'label' => 'Riwayat', 'icon' => 'clock', 'href' => 'admin/riwayat.php'],
-        ]
-        : [
-            ['key' => 'beranda', 'label' => 'Beranda', 'icon' => 'home', 'href' => 'peminjam/beranda.php'],
-            ['key' => 'cari', 'label' => 'Cari Buku', 'icon' => 'search', 'href' => 'peminjam/cari.php'],
-            ['key' => 'peminjaman', 'label' => 'Peminjaman', 'icon' => 'book', 'href' => 'peminjam/peminjaman.php'],
-            ['key' => 'riwayat', 'label' => 'Riwayat', 'icon' => 'clock', 'href' => 'peminjam/riwayat.php'],
-            ['key' => 'wishlist', 'label' => 'Wishlist', 'icon' => 'heart', 'href' => 'peminjam/wishlist.php'],
-            ['key' => 'profil', 'label' => 'Profil', 'icon' => 'user', 'href' => 'peminjam/profil.php'],
-        ];
+    $menuItems = [
+        ['key' => 'dashboard', 'label' => 'Dashboard', 'icon' => 'grid', 'href' => 'admin/dashboard.php'],
+        ['key' => 'buku', 'label' => 'Kelola Buku', 'icon' => 'book', 'href' => 'admin/buku.php'],
+        ['key' => 'kategori', 'label' => 'Kategori', 'icon' => 'tag', 'href' => 'admin/kategori.php'],
+        ['key' => 'peminjaman', 'label' => 'Peminjaman', 'icon' => 'clock', 'href' => 'admin/peminjaman.php'],
+        ['key' => 'pengguna', 'label' => 'Pengguna', 'icon' => 'users', 'href' => 'admin/pengguna.php'],
+        ['key' => 'riwayat', 'label' => 'Riwayat', 'icon' => 'clock', 'href' => 'admin/riwayat.php'],
+    ];
 
-    $searchAction = $isAdmin ? url('admin/buku.php') : url('peminjam/cari.php');
+    $searchAction = url('admin/buku.php');
     $notifData = get_user_notifications($pdo, (int) $user['id_teman'], 8);
     $flash = get_flash();
-    $roleLabel = $isAdmin ? 'Administrator' : 'Peminjam';
+    $roleLabel = 'Pemilik Koleksi';
     $initials = user_initials($user['nama']);
     ?>
 <!DOCTYPE html>
@@ -60,7 +50,7 @@ function render_layout_start(PDO $pdo, array $user, string $pageTitle, string $a
 <div class="app-shell">
     <aside class="sidebar" id="appSidebar">
         <div class="sidebar-top">
-            <a href="<?= e(url($isAdmin ? 'admin/dashboard.php' : 'peminjam/beranda.php')) ?>" class="brand-logo">
+            <a href="<?= e(url('admin/dashboard.php')) ?>" class="brand-logo">
                 <span class="brand-badge">
                     <?= nav_icon_svg('book') ?>
                 </span>
@@ -124,12 +114,7 @@ function render_layout_start(PDO $pdo, array $user, string $pageTitle, string $a
                                 <div class="notif-empty">Belum ada notifikasi.</div>
                             <?php else: ?>
                                 <?php foreach ($notifData['items'] as $n): ?>
-                                    <?php
-                                    $targetUrl = $isAdmin
-                                        ? url('admin/peminjaman.php')
-                                        : (!empty($n['id_koleksi']) ? url('peminjam/detail_buku.php?id=' . (int) $n['id_koleksi']) : url('peminjam/peminjaman.php'));
-                                    ?>
-                                    <a href="<?= e($targetUrl) ?>" class="notif-item <?= (int) $n['sudah_dibaca'] === 0 ? 'unread' : '' ?>">
+                                    <a href="<?= e(url('admin/peminjaman.php')) ?>" class="notif-item <?= (int) $n['sudah_dibaca'] === 0 ? 'unread' : '' ?>">
                                         <div class="notif-title"><?= e($n['judul']) ?></div>
                                         <div class="notif-msg"><?= e($n['pesan']) ?></div>
                                         <div class="notif-time"><?= e(tgl_indo($n['created_at'])) ?></div>
@@ -140,7 +125,7 @@ function render_layout_start(PDO $pdo, array $user, string $pageTitle, string $a
                     </div>
                 </div>
 
-                <a href="<?= e(url($isAdmin ? 'admin/pengguna.php' : 'peminjam/profil.php')) ?>" class="user-pill">
+                <a href="<?= e(url('admin/dashboard.php')) ?>" class="user-pill">
                     <span class="avatar-circle"><?= e($initials) ?></span>
                     <span class="user-meta">
                         <span class="user-name"><?= e($user['nama']) ?></span>

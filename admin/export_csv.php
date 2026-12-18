@@ -41,7 +41,7 @@ foreach ($rows as $idx => $r) {
 }
 
 fputcsv($out, []);
-fputcsv($out, ['Ringkasan', 'Total: ' . $summary['total'], 'Dipinjam: ' . $summary['dipinjam'], 'Terlambat: ' . $summary['terlambat'], 'Menunggu: ' . $summary['menunggu'], 'Selesai: ' . $summary['selesai']]);
+fputcsv($out, ['Ringkasan', 'Total: ' . $summary['total'], 'Dipinjam: ' . $summary['dipinjam'], 'Terlambat: ' . $summary['terlambat'], 'Selesai: ' . $summary['selesai']]);
 
 fclose($out);
 exit;

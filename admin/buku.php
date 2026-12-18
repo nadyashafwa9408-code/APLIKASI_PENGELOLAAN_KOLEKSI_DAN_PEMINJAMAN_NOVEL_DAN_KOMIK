@@ -26,6 +26,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $tahun = (int) ($_POST['tahun'] ?? date('Y'));
         $kondisi = trim((string) ($_POST['kondisi'] ?? 'Baik'));
         $stok = max(0, (int) ($_POST['stok'] ?? 1));
+        $statusInput = trim((string) ($_POST['status'] ?? 'Tersedia'));
+        $allowedStatuses = ['Tersedia', 'Dipinjam', 'Sedang Perbaikan'];
+        $status = in_array($statusInput, $allowedStatuses, true) ? $statusInput : 'Tersedia';
         $warnaCover = trim((string) ($_POST['warna_cover'] ?? 'purple'));
         $deskripsi = trim((string) ($_POST['deskripsi'] ?? ''));
 
@@ -53,8 +56,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $coverFilename = null;
         }
 
-        $status = $stok > 0 ? 'Tersedia' : 'Dipinjam';
-
         if ($id > 0) {
             $upd = $pdo->prepare("
                 UPDATE koleksi
@@ -78,18 +79,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $jenis, $volume !== '' ? $volume : '1', $tahun, $kondisi !== '' ? $kondisi : 'Baik',
                 $stok, $coverFilename, $warnaCover, $deskripsi !== '' ? $deskripsi : null, $status,
             ]);
-            $newId = (int) $pdo->lastInsertId();
 
-            // Notifikasi otomatis ke seluruh peminjam aktif ketika Admin menambahkan buku baru
-            notify_all_peminjam(
-                $pdo,
-                $newId,
-                'Buku Baru Ditambahkan',
-                $jenis . ' "' . $judul . '" karya ' . $penulis . ' kini tersedia di Buku.in.',
-                'buku_baru'
-            );
-
-            set_flash('success', 'Koleksi baru "' . $judul . '" berhasil ditambahkan dan notifikasi dikirim ke peminjam.');
+            set_flash('success', 'Koleksi baru "' . $judul . '" berhasil ditambahkan.');
         }
         redirect('admin/buku.php');
     }
@@ -139,7 +130,7 @@ if (in_array($jenisFilter, ['Novel', 'Komik'], true)) {
     $where[] = 'k.jenis = ?';
     $params[] = $jenisFilter;
 }
-if (in_array($statusFilter, ['Tersedia', 'Dipinjam'], true)) {
+if (in_array($statusFilter, ['Tersedia', 'Dipinjam', 'Sedang Perbaikan'], true)) {
     $where[] = 'k.status = ?';
     $params[] = $statusFilter;
 }
@@ -185,6 +176,7 @@ render_layout_start($pdo, $user, 'Kelola Buku', 'buku', $q);
                 <option value="">Semua Status</option>
                 <option value="Tersedia" <?= $statusFilter === 'Tersedia' ? 'selected' : '' ?>>Tersedia</option>
                 <option value="Dipinjam" <?= $statusFilter === 'Dipinjam' ? 'selected' : '' ?>>Dipinjam</option>
+                <option value="Sedang Perbaikan" <?= $statusFilter === 'Sedang Perbaikan' ? 'selected' : '' ?>>Sedang Perbaikan</option>
             </select>
             <button type="submit" class="btn btn-primary">Filter</button>
             <?php if ($q !== '' || $genreFilter > 0 || $jenisFilter !== '' || $statusFilter !== ''): ?>
@@ -332,6 +324,17 @@ render_layout_start($pdo, $user, 'Kelola Buku', 'buku', $q);
                         <input type="number" name="stok" id="bookStok" class="form-control" min="0" value="1" required>
                     </div>
                     <div class="form-group">
+                        <label class="form-label">Status Buku <span class="req">*</span></label>
+                        <select name="status" id="bookStatus" class="form-control" required>
+                            <option value="Tersedia">Tersedia</option>
+                            <option value="Dipinjam">Dipinjam</option>
+                            <option value="Sedang Perbaikan">Sedang Perbaikan</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="form-group">
                         <label class="form-label">Warna Cover Default</label>
                         <select name="warna_cover" id="bookWarna" class="form-control">
                             <?php foreach (cover_presets() as $k => $p): ?>
@@ -339,14 +342,13 @@ render_layout_start($pdo, $user, 'Kelola Buku', 'buku', $q);
                             <?php endforeach; ?>
                         </select>
                     </div>
-                </div>
-
-                <div class="form-group">
-                    <label class="form-label">Upload Gambar Cover (opsional, JPG/PNG/WEBP maks 2 MB)</label>
-                    <input type="file" name="cover_gambar" class="form-control" accept="image/jpeg,image/png,image/webp">
-                    <label id="removeCoverWrap" style="display:none;margin-top:6px;font-size:12.5px;color:#ef4444;cursor:pointer;">
-                        <input type="checkbox" name="hapus_cover" id="hapusCoverCheck" value="1"> Hapus gambar cover saat ini (kembali ke kartu gradien)
-                    </label>
+                    <div class="form-group">
+                        <label class="form-label">Upload Gambar Cover (opsional, JPG/PNG/WEBP maks 2 MB)</label>
+                        <input type="file" name="cover_gambar" class="form-control" accept="image/jpeg,image/png,image/webp">
+                        <label id="removeCoverWrap" style="display:none;margin-top:6px;font-size:12.5px;color:#ef4444;cursor:pointer;">
+                            <input type="checkbox" name="hapus_cover" id="hapusCoverCheck" value="1"> Hapus gambar cover saat ini (kembali ke kartu gradien)
+                        </label>
+                    </div>
                 </div>
 
                 <div class="form-group" style="margin-bottom:0;">
@@ -381,6 +383,7 @@ function openBookModal(book = null) {
         document.getElementById('bookTahun').value = book.tahun || new Date().getFullYear();
         document.getElementById('bookKondisi').value = book.kondisi || 'Baik';
         document.getElementById('bookStok').value = book.stok ?? 1;
+        document.getElementById('bookStatus').value = book.status || 'Tersedia';
         document.getElementById('bookWarna').value = book.warna_cover || 'purple';
         document.getElementById('bookDeskripsi').value = book.deskripsi || '';
         removeWrap.style.display = book.cover_gambar ? 'inline-flex' : 'none';
@@ -396,6 +399,7 @@ function openBookModal(book = null) {
         document.getElementById('bookTahun').value = new Date().getFullYear();
         document.getElementById('bookKondisi').value = 'Baik';
         document.getElementById('bookStok').value = 1;
+        document.getElementById('bookStatus').value = 'Tersedia';
         document.getElementById('bookWarna').value = 'purple';
         document.getElementById('bookDeskripsi').value = '';
         removeWrap.style.display = 'none';

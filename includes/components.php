@@ -1,6 +1,6 @@
 <?php
 /**
- * Komponen UI reusable untuk kartu buku dan ikon genre.
+ * Komponen UI reusable untuk ikon genre.
  */
 
 function genre_icon_svg(string $icon): string
@@ -29,41 +29,4 @@ function genre_color_css(string $color): string
         'crimson' => '#be123c',
         default   => '#5b52f0',
     };
-}
-
-function render_book_card(array $b, bool $inWishlist = false, bool $showWishlistBtn = true): void
-{
-    $isAvailable = ((int) $b['stok']) > 0 && $b['status'] === 'Tersedia';
-    $statusText = $isAvailable ? 'Tersedia' : 'Dipinjam';
-    $statusClass = $isAvailable ? 'tersedia' : 'dipinjam';
-    ?>
-    <article class="book-card">
-        <div class="book-cover-wrap">
-            <?= render_book_cover($b, 'cover-lg') ?>
-            <span class="cover-status-pill <?= $statusClass ?>"><?= e($statusText) ?></span>
-
-            <?php if ($showWishlistBtn): ?>
-                <form action="<?= e(url('actions/wishlist_toggle.php')) ?>" method="POST">
-                    <?= csrf_field() ?>
-                    <input type="hidden" name="id_koleksi" value="<?= (int) $b['id_koleksi'] ?>">
-                    <button type="submit" class="wishlist-float-btn <?= $inWishlist ? 'active' : '' ?>" title="<?= $inWishlist ? 'Hapus dari Wishlist' : 'Simpan ke Wishlist' ?>">
-                        <svg viewBox="0 0 24 24" fill="<?= $inWishlist ? 'currentColor' : 'none' ?>" stroke="currentColor" stroke-width="2">
-                            <path d="M12 20.5s-7-4.5-9-9a5.2 5.2 0 0 1 9-4.5 5.2 5.2 0 0 1 9 4.5c-2 4.5-9 9-9 9Z"/>
-                        </svg>
-                    </button>
-                </form>
-            <?php endif; ?>
-        </div>
-
-        <div class="book-meta-line"><?= e($b['nama_genre']) ?> &middot; <?= e(strtolower($b['jenis'])) ?></div>
-        <h3 class="book-title"><?= e($b['judul']) ?></h3>
-        <div class="book-author"><?= e($b['penulis']) ?></div>
-        <div class="book-rating">
-            &#9733; <?= e(number_format((float) $b['rating'], 1)) ?>
-            <span>(<?= (int) $b['jumlah_ulasan'] ?>)</span>
-        </div>
-
-        <a href="<?= e(url('peminjam/detail_buku.php?id=' . (int) $b['id_koleksi'])) ?>" class="btn btn-outline btn-sm" style="margin-top:auto;">Lihat Detail</a>
-    </article>
-    <?php
 }

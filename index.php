@@ -5,11 +5,11 @@ require_once __DIR__ . '/includes/helpers.php';
 
 $loggedIn = current_user($pdo);
 if ($loggedIn) {
-    redirect($loggedIn['peran'] === 'admin' ? 'admin/dashboard.php' : 'peminjam/beranda.php');
+    redirect('admin/dashboard.php');
 }
 
 $error = '';
-$emailInput = 'peminjam@demo.com';
+$emailInput = 'nadyashafwa9408@gmail.com';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!verify_csrf()) {
@@ -29,12 +29,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } elseif ($newPass !== $confirmPass) {
                 set_flash('error', 'Konfirmasi kata sandi baru tidak cocok.');
             } else {
-                $stmt = $pdo->prepare('SELECT id_teman, nama FROM teman WHERE email = ? OR username = ? LIMIT 1');
+                $stmt = $pdo->prepare("SELECT id_teman, nama FROM teman WHERE peran = 'admin' AND (email = ? OR username = ?) LIMIT 1");
                 $stmt->execute([$identifier, $identifier]);
                 $target = $stmt->fetch();
 
                 if (!$target) {
-                    set_flash('error', 'Akun dengan email atau username tersebut tidak ditemukan.');
+                    set_flash('error', 'Akun Pemilik Koleksi dengan email atau username tersebut tidak ditemukan.');
                 } else {
                     $hash = password_hash($newPass, PASSWORD_DEFAULT);
                     $upd = $pdo->prepare('UPDATE teman SET password = ? WHERE id_teman = ?');
@@ -45,7 +45,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             redirect('index.php');
         }
 
-        // Login normal
+        // Login normal (khusus Pemilik Koleksi / Admin)
         $emailInput = trim((string) ($_POST['identifier'] ?? ''));
         $password = (string) ($_POST['password'] ?? '');
         $remember = !empty($_POST['remember']);
@@ -53,14 +53,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($emailInput === '' || $password === '') {
             $error = 'Email/username dan kata sandi wajib diisi.';
         } else {
-            $stmt = $pdo->prepare('SELECT * FROM teman WHERE email = ? OR username = ? LIMIT 1');
+            $stmt = $pdo->prepare("SELECT * FROM teman WHERE peran = 'admin' AND (email = ? OR username = ?) LIMIT 1");
             $stmt->execute([$emailInput, $emailInput]);
             $user = $stmt->fetch();
 
-            if (!$user || !password_verify($password, $user['password'])) {
+            if (!$user || empty($user['password']) || !password_verify($password, $user['password'])) {
                 $error = 'Email/username atau kata sandi salah.';
             } elseif ($user['status'] !== 'Aktif') {
-                $error = 'Akun Anda sedang dinonaktifkan. Hubungi Admin Buku.in.';
+                $error = 'Akun Anda sedang dinonaktifkan.';
             } else {
                 session_regenerate_id(true);
                 $_SESSION['user_id'] = (int) $user['id_teman'];
@@ -70,7 +70,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     clear_remember_cookie();
                 }
                 set_flash('success', 'Selamat datang kembali, ' . $user['nama'] . '!');
-                redirect($user['peran'] === 'admin' ? 'admin/dashboard.php' : 'peminjam/beranda.php');
+                redirect('admin/dashboard.php');
             }
         }
     }
@@ -115,7 +115,7 @@ $flash = get_flash();
     <section class="auth-form-panel">
         <div class="auth-kicker">SELAMAT DATANG</div>
         <h2>Masuk ke Buku.in</h2>
-        <p class="auth-sub">Gunakan akun Anda atau klik akun demo di bawah untuk menjelajahi aplikasi.</p>
+        <p class="auth-sub">Masuk sebagai Pemilik Koleksi untuk mengelola buku, teman peminjam, dan transaksi.</p>
 
         <?php if ($flash): ?>
             <div class="flash-alert flash-<?= e($flash['type']) ?>">
@@ -135,7 +135,7 @@ $flash = get_flash();
 
             <div class="form-group">
                 <label class="form-label" for="identifierInput">Email atau username <span class="req">*</span></label>
-                <input type="text" id="identifierInput" name="identifier" class="form-control" value="<?= e($emailInput) ?>" required placeholder="contoh@email.com">
+                <input type="text" id="identifierInput" name="identifier" class="form-control" value="<?= e($emailInput) ?>" required placeholder="nadyashafwa9408@gmail.com">
             </div>
 
             <div class="form-group">
@@ -156,25 +156,6 @@ $flash = get_flash();
 
             <button type="submit" class="btn btn-primary btn-block" style="padding:12px;">Masuk ke Akun</button>
         </form>
-
-        <div class="demo-divider">Akun demo (password: <strong>demo123</strong>)</div>
-
-        <div class="demo-grid">
-            <button type="button" class="demo-card" onclick="fillDemo('peminjam@demo.com', 'demo123')">
-                <span class="demo-avatar peminjam">NS</span>
-                <span class="demo-info">
-                    <strong>Peminjam</strong>
-                    <span>peminjam@demo.com</span>
-                </span>
-            </button>
-            <button type="button" class="demo-card" onclick="fillDemo('admin@demo.com', 'demo123')">
-                <span class="demo-avatar admin">AD</span>
-                <span class="demo-info">
-                    <strong>Admin</strong>
-                    <span>admin@demo.com</span>
-                </span>
-            </button>
-        </div>
     </section>
 </div>
 
@@ -194,7 +175,7 @@ $flash = get_flash();
                 </p>
                 <div class="form-group">
                     <label class="form-label">Email atau Username <span class="req">*</span></label>
-                    <input type="text" name="reset_identifier" class="form-control" required placeholder="peminjam@demo.com">
+                    <input type="text" name="reset_identifier" class="form-control" required placeholder="nadyashafwa9408@gmail.com">
                 </div>
                 <div class="form-group">
                     <label class="form-label">Kata Sandi Baru <span class="req">*</span></label>
@@ -214,12 +195,5 @@ $flash = get_flash();
 </div>
 
 <script src="<?= e(url('assets/js/app.js')) ?>"></script>
-<script>
-function fillDemo(email, pass) {
-    document.getElementById('identifierInput').value = email;
-    document.getElementById('passwordInput').value = pass;
-    document.getElementById('loginForm').submit();
-}
-</script>
 </body>
 </html>

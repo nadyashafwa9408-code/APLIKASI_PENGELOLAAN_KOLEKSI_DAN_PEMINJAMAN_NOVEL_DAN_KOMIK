@@ -77,8 +77,9 @@ function badge_class(string $status): string
 {
     return match ($status) {
         'Tersedia', 'Dikembalikan', 'Selesai', 'Aktif' => 'badge-success',
-        'Dipinjam', 'Menunggu'                         => 'badge-info',
-        'Terlambat', 'Ditolak', 'Nonaktif'             => 'badge-danger',
+        'Dipinjam'                                     => 'badge-info',
+        'Sedang Perbaikan'                             => 'badge-warning',
+        'Terlambat', 'Nonaktif'                        => 'badge-danger',
         default                                        => 'badge-neutral',
     };
 }
@@ -96,7 +97,11 @@ function sync_koleksi_status(PDO $pdo, int $idKoleksi): void
 {
     $stmt = $pdo->prepare("
         UPDATE koleksi
-        SET status = CASE WHEN stok > 0 THEN 'Tersedia' ELSE 'Dipinjam' END
+        SET status = CASE
+            WHEN status = 'Sedang Perbaikan' THEN 'Sedang Perbaikan'
+            WHEN stok > 0 THEN 'Tersedia'
+            ELSE 'Dipinjam'
+        END
         WHERE id_koleksi = ?
     ");
     $stmt->execute([$idKoleksi]);

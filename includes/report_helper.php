@@ -66,14 +66,12 @@ function fetch_riwayat_report(PDO $pdo, array $filters): array
         'total'     => count($rows),
         'dipinjam'  => 0,
         'terlambat' => 0,
-        'menunggu'  => 0,
         'selesai'   => 0,
     ];
     foreach ($rows as $r) {
         match ($r['status']) {
             'Dipinjam'     => $summary['dipinjam']++,
             'Terlambat'    => $summary['terlambat']++,
-            'Menunggu'     => $summary['menunggu']++,
             'Dikembalikan' => $summary['selesai']++,
             default        => null,
         };

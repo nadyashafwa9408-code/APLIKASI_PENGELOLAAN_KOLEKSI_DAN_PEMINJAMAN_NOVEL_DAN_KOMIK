@@ -1,9 +1,8 @@
 -- ============================================================================
 -- Buku.in - Aplikasi Data Koleksi dan Peminjaman Komik/Novel Pribadi (PRO-11)
 -- Kompatibel: MySQL 8.4.3 / phpMyAdmin (Laragon)
--- Akun Demo (password semua akun demo: demo123):
---   Admin    : admin@demo.com / demo123
---   Peminjam : peminjam@demo.com / demo123
+-- Akun Demo Pemilik Koleksi / Admin (password: demo123):
+--   Admin    : nadyashafwa9408@gmail.com / demo123
 -- ============================================================================
 
 CREATE DATABASE IF NOT EXISTS `buku_in`
@@ -59,13 +58,13 @@ CREATE TABLE `koleksi` (
     ON UPDATE CASCADE ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 3. Tabel Teman / Pengguna (Admin & Peminjam)
+-- 3. Tabel Teman / Peminjam (Admin untuk login, Peminjam sebagai data teman)
 CREATE TABLE `teman` (
   `id_teman` INT NOT NULL AUTO_INCREMENT,
   `nama` VARCHAR(100) NOT NULL,
-  `username` VARCHAR(50) NOT NULL,
-  `email` VARCHAR(120) NOT NULL,
-  `password` VARCHAR(255) NOT NULL,
+  `username` VARCHAR(50) DEFAULT NULL,
+  `email` VARCHAR(120) DEFAULT NULL,
+  `password` VARCHAR(255) DEFAULT NULL,
   `no_hp` VARCHAR(20) NOT NULL DEFAULT '-',
   `peran` ENUM('admin', 'peminjam') NOT NULL DEFAULT 'peminjam',
   `status` ENUM('Aktif', 'Nonaktif') NOT NULL DEFAULT 'Aktif',
@@ -86,7 +85,7 @@ CREATE TABLE `pinjam_koleksi` (
   `tgl_pinjam` DATE NOT NULL,
   `batas_kembali` DATE NOT NULL,
   `tgl_kembali` DATE DEFAULT NULL,
-  `status` VARCHAR(20) NOT NULL DEFAULT 'Menunggu',
+  `status` VARCHAR(20) NOT NULL DEFAULT 'Dipinjam',
   `rating_ulasan` TINYINT UNSIGNED DEFAULT NULL,
   `ulasan` VARCHAR(255) DEFAULT NULL,
   `catatan` VARCHAR(255) DEFAULT NULL,
@@ -101,21 +100,7 @@ CREATE TABLE `pinjam_koleksi` (
     ON UPDATE CASCADE ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 5. Tabel Wishlist Peminjam
-CREATE TABLE `wishlist` (
-  `id_wishlist` INT NOT NULL AUTO_INCREMENT,
-  `id_teman` INT NOT NULL,
-  `id_koleksi` INT NOT NULL,
-  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id_wishlist`),
-  UNIQUE KEY `uq_wishlist_user_book` (`id_teman`, `id_koleksi`),
-  CONSTRAINT `fk_wishlist_teman` FOREIGN KEY (`id_teman`) REFERENCES `teman` (`id_teman`)
-    ON UPDATE CASCADE ON DELETE CASCADE,
-  CONSTRAINT `fk_wishlist_koleksi` FOREIGN KEY (`id_koleksi`) REFERENCES `koleksi` (`id_koleksi`)
-    ON UPDATE CASCADE ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- 6. Tabel Notifikasi Aplikasi
+-- 5. Tabel Notifikasi Aplikasi
 CREATE TABLE `notifikasi` (
   `id_notif` INT NOT NULL AUTO_INCREMENT,
   `id_teman` INT NOT NULL,
@@ -157,19 +142,19 @@ VALUES
 (5, 7, 'Atomic Habits', 'James Clear', 'Gramedia Pustaka Utama', 'Novel', '1', 2018, 'Baik', 4, 4.9, 28, NULL, 'emerald', 'Panduan membangun kebiasaan baik dan menghilangkan kebiasaan buruk melalui perubahan kecil.', 'Tersedia'),
 (6, 4, 'One Piece Vol. 1', 'Eiichiro Oda', 'Elex Media Komputindo', 'Komik', 'Vol. 1', 1997, 'Baik', 2, 4.9, 45, NULL, 'coral', 'Awal petualangan Monkey D. Luffy berlayar mencari harta karun legendaris One Piece.', 'Tersedia'),
 (7, 3, 'Detective Conan Vol. 1', 'Gosho Aoyama', 'Elex Media Komputindo', 'Komik', 'Vol. 1', 1994, 'Baik', 2, 4.8, 22, NULL, 'navy', 'Shinichi Kudo menyusut menjadi anak kecil dan memecahkan kasus misteri sebagai Conan Edogawa.', 'Tersedia'),
-(8, 1, 'Jujutsu Kaisen Vol. 5', 'Gege Akutami', 'Elex Media Komputindo', 'Komik', 'Vol. 5', 2019, 'Baik', 1, 4.7, 19, NULL, 'plum', 'Pertarungan sengit para penyihir jujutsu menghadapi kutukan tingkat tinggi.', 'Tersedia'),
+(8, 1, 'Jujutsu Kaisen Vol. 5', 'Gege Akutami', 'Elex Media Komputindo', 'Komik', 'Vol. 5', 2019, 'Baik', 0, 4.7, 19, NULL, 'plum', 'Pertarungan sengit para penyihir jujutsu menghadapi kutukan tingkat tinggi.', 'Dipinjam'),
 (9, 1, 'Bumi', 'Tere Liye', 'Gramedia Pustaka Utama', 'Novel', 'Seri 1', 2014, 'Cukup', 2, 4.6, 25, NULL, 'purple', 'Petualangan Raib, Seli, dan Ali menjelajahi dunia paralel Klan Bulan.', 'Tersedia'),
 (10, 5, 'Spy x Family Vol. 1', 'Tatsuya Endo', 'Elex Media Komputindo', 'Komik', 'Vol. 1', 2019, 'Baik', 2, 4.8, 16, NULL, 'emerald', 'Keluarga palsu antara mata-mata, pembunuh bayaran, dan anak pembaca pikiran.', 'Tersedia');
 
--- Password semua akun demo adalah: demo123
+-- Password akun Admin demo adalah: demo123 (data teman peminjam tidak memiliki akun login)
 INSERT INTO `teman`
   (`id_teman`, `nama`, `username`, `email`, `password`, `no_hp`, `peran`, `status`, `genre_favorit`, `bahasa_bacaan`, `pengingat_tenggat`, `tgl_bergabung`)
 VALUES
-(1, 'Admin Demo', 'admin', 'admin@demo.com', '$2y$10$tRJyVDsbybaDaj5qx7vaLegyD274g/HjmVcs348DPq8o0Die9gVwm', '081200000001', 'admin', 'Aktif', 'Semua Genre', 'Bahasa Indonesia', 1, '2024-01-01'),
-(2, 'Nadya Safwa', 'nadyasafwa', 'peminjam@demo.com', '$2y$10$tRJyVDsbybaDaj5qx7vaLegyD274g/HjmVcs348DPq8o0Die9gVwm', '081234567890', 'peminjam', 'Aktif', 'Fiksi & Pengembangan Diri', 'Bahasa Indonesia', 1, '2024-01-12'),
-(3, 'Rara Putri', 'raraputri', 'rara.putri@email.com', '$2y$10$tRJyVDsbybaDaj5qx7vaLegyD274g/HjmVcs348DPq8o0Die9gVwm', '081298765432', 'peminjam', 'Aktif', 'Romansa & Fantasi', 'Bahasa Indonesia', 1, '2024-01-12'),
-(4, 'Fadil Akbar', 'fadilakbar', 'fadil.akbar@email.com', '$2y$10$tRJyVDsbybaDaj5qx7vaLegyD274g/HjmVcs348DPq8o0Die9gVwm', '081345678901', 'peminjam', 'Aktif', 'Aksi & Misteri', 'Bahasa Indonesia', 1, '2024-01-12'),
-(5, 'Dimas Pratama', 'dimaspratama', 'dimas@email.com', '$2y$10$tRJyVDsbybaDaj5qx7vaLegyD274g/HjmVcs348DPq8o0Die9gVwm', '081567890123', 'peminjam', 'Nonaktif', 'Pengembangan Diri', 'Bahasa Indonesia', 0, '2024-01-12');
+(1, 'Admin Demo', 'admin', 'nadyashafwa9408@gmail.com', '$2y$10$tRJyVDsbybaDaj5qx7vaLegyD274g/HjmVcs348DPq8o0Die9gVwm', '081200000001', 'admin', 'Aktif', 'Semua Genre', 'Bahasa Indonesia', 1, '2024-01-01'),
+(2, 'Nadya Safwa', NULL, NULL, NULL, '081234567890', 'peminjam', 'Aktif', 'Fiksi & Pengembangan Diri', 'Bahasa Indonesia', 1, '2024-01-12'),
+(3, 'Rara Putri', NULL, NULL, NULL, '081298765432', 'peminjam', 'Aktif', 'Romansa & Fantasi', 'Bahasa Indonesia', 1, '2024-01-12'),
+(4, 'Fadil Akbar', NULL, NULL, NULL, '081345678901', 'peminjam', 'Aktif', 'Aksi & Misteri', 'Bahasa Indonesia', 1, '2024-01-12'),
+(5, 'Dimas Pratama', NULL, NULL, NULL, '081567890123', 'peminjam', 'Nonaktif', 'Pengembangan Diri', 'Bahasa Indonesia', 0, '2024-01-12');
 
 INSERT INTO `pinjam_koleksi`
   (`id_pinjam`, `id_koleksi`, `id_teman`, `tgl_pinjam`, `batas_kembali`, `tgl_kembali`, `status`, `rating_ulasan`, `ulasan`, `catatan`)
@@ -178,16 +163,9 @@ VALUES
 (2, 3, 2, DATE_SUB(CURDATE(), INTERVAL 18 DAY), DATE_SUB(CURDATE(), INTERVAL 4 DAY), NULL, 'Terlambat', NULL, NULL, 'Belum sempat dikembalikan'),
 (3, 2, 2, DATE_SUB(CURDATE(), INTERVAL 30 DAY), DATE_SUB(CURDATE(), INTERVAL 16 DAY), DATE_SUB(CURDATE(), INTERVAL 21 DAY), 'Dikembalikan', 5, 'Ceritanya ringan dan bikin nostalgia!', 'Dikembalikan dalam kondisi baik'),
 (4, 7, 3, DATE_SUB(CURDATE(), INTERVAL 5 DAY), DATE_ADD(CURDATE(), INTERVAL 2 DAY), NULL, 'Dipinjam', NULL, NULL, 'Suka banget misterinya'),
-(5, 8, 4, CURDATE(), DATE_ADD(CURDATE(), INTERVAL 7 DAY), NULL, 'Menunggu', NULL, NULL, 'Mohon konfirmasi admin'),
+(5, 8, 4, CURDATE(), DATE_ADD(CURDATE(), INTERVAL 7 DAY), NULL, 'Dipinjam', NULL, NULL, 'Pinjam komik Jujutsu Kaisen'),
 (6, 5, 3, DATE_SUB(CURDATE(), INTERVAL 25 DAY), DATE_SUB(CURDATE(), INTERVAL 11 DAY), DATE_SUB(CURDATE(), INTERVAL 12 DAY), 'Dikembalikan', 5, 'Sangat bermanfaat untuk manajemen kebiasaan.', NULL),
 (7, 4, 4, DATE_SUB(CURDATE(), INTERVAL 20 DAY), DATE_SUB(CURDATE(), INTERVAL 6 DAY), DATE_SUB(CURDATE(), INTERVAL 8 DAY), 'Dikembalikan', 5, 'Mudah dipahami dan aplikatif.', NULL);
 
-INSERT INTO `wishlist` (`id_teman`, `id_koleksi`) VALUES
-(2, 3),
-(2, 4),
-(2, 5);
-
 INSERT INTO `notifikasi` (`id_teman`, `id_koleksi`, `judul`, `pesan`, `tipe`, `sudah_dibaca`) VALUES
-(2, 10, 'Buku Baru Ditambahkan', 'Komik "Spy x Family Vol. 1" kini tersedia di koleksi Buku.in.', 'buku_baru', 0),
-(2, 3, 'Pengingat Tenggat Kembali', 'Peminjaman "Laut Bercerita" telah melewati batas kembali. Segera kembalikan ke pemilik.', 'tenggat', 0),
-(1, 8, 'Pengajuan Peminjaman Baru', 'Fadil Akbar mengajukan peminjaman "Jujutsu Kaisen Vol. 5".', 'transaksi', 0);
+(1, 3, 'Pengingat Tenggat Kembali', 'Peminjaman "Laut Bercerita" oleh Nadya Safwa telah melewati batas kembali.', 'tenggat', 0);

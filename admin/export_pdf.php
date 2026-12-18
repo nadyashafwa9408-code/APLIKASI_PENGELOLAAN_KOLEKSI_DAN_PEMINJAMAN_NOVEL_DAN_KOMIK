@@ -55,7 +55,6 @@ $summary = $report['summary'];
         <span>Total Data: <strong><?= $summary['total'] ?></strong></span>
         <span>Dipinjam: <strong><?= $summary['dipinjam'] ?></strong></span>
         <span>Terlambat: <strong><?= $summary['terlambat'] ?></strong></span>
-        <span>Menunggu: <strong><?= $summary['menunggu'] ?></strong></span>
         <span>Selesai: <strong><?= $summary['selesai'] ?></strong></span>
     </div>
 

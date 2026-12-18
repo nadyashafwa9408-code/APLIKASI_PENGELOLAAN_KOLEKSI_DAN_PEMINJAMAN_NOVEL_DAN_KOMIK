@@ -48,9 +48,7 @@ render_layout_start($pdo, $user, 'Riwayat & Laporan', 'riwayat');
                 <option value="">Semua Status</option>
                 <option value="Dipinjam" <?= $filters['status'] === 'Dipinjam' ? 'selected' : '' ?>>Dipinjam</option>
                 <option value="Terlambat" <?= $filters['status'] === 'Terlambat' ? 'selected' : '' ?>>Terlambat</option>
-                <option value="Menunggu" <?= $filters['status'] === 'Menunggu' ? 'selected' : '' ?>>Menunggu</option>
                 <option value="Selesai" <?= $filters['status'] === 'Selesai' ? 'selected' : '' ?>>Selesai</option>
-                <option value="Ditolak" <?= $filters['status'] === 'Ditolak' ? 'selected' : '' ?>>Ditolak</option>
             </select>
 
             <select name="periode" class="form-control" style="width:auto;" onchange="this.form.submit()">
@@ -123,7 +121,6 @@ render_layout_start($pdo, $user, 'Riwayat & Laporan', 'riwayat');
         <span>Total Transaksi: <strong><?= $summary['total'] ?></strong></span>
         <span>Sedang Dipinjam: <strong><?= $summary['dipinjam'] ?></strong></span>
         <span>Terlambat: <strong><?= $summary['terlambat'] ?></strong></span>
-        <span>Menunggu: <strong><?= $summary['menunggu'] ?></strong></span>
         <span>Selesai: <strong><?= $summary['selesai'] ?></strong></span>
     </div>
 </div>

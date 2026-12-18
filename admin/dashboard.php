@@ -19,14 +19,14 @@ $loanStats = $pdo->query("
     SELECT
         SUM(CASE WHEN status = 'Dipinjam' THEN 1 ELSE 0 END) AS sedang_dipinjam,
         SUM(CASE WHEN status = 'Terlambat' THEN 1 ELSE 0 END) AS terlambat,
-        SUM(CASE WHEN status = 'Menunggu' THEN 1 ELSE 0 END) AS menunggu
+        SUM(CASE WHEN status = 'Dikembalikan' THEN 1 ELSE 0 END) AS selesai
     FROM pinjam_koleksi
 ")->fetch();
 
 $popularBooks = $pdo->query("
     SELECT k.*, COUNT(p.id_pinjam) AS total_pinjam
     FROM koleksi k
-    LEFT JOIN pinjam_koleksi p ON p.id_koleksi = k.id_koleksi AND p.status != 'Ditolak'
+    LEFT JOIN pinjam_koleksi p ON p.id_koleksi = k.id_koleksi
     GROUP BY k.id_koleksi
     ORDER BY total_pinjam DESC, k.rating DESC
     LIMIT 4
@@ -45,7 +45,7 @@ $genreInsights = $pdo->query("
     SELECT g.nama_genre, COUNT(p.id_pinjam) AS jumlah_pinjam
     FROM genre g
     LEFT JOIN koleksi k ON k.id_genre = g.id_genre
-    LEFT JOIN pinjam_koleksi p ON p.id_koleksi = k.id_koleksi AND p.status != 'Ditolak'
+    LEFT JOIN pinjam_koleksi p ON p.id_koleksi = k.id_koleksi
     GROUP BY g.id_genre
     ORDER BY jumlah_pinjam DESC, g.nama_genre ASC
     LIMIT 7
@@ -103,7 +103,7 @@ render_layout_start($pdo, $user, 'Dashboard Admin', 'dashboard');
         <div>
             <div class="stat-label">Sedang dipinjam</div>
             <div class="stat-value"><?= (int) ($loanStats['sedang_dipinjam'] ?? 0) ?></div>
-            <div class="stat-sub"><?= (int) ($loanStats['menunggu'] ?? 0) ?> pengajuan menunggu</div>
+            <div class="stat-sub"><?= (int) ($loanStats['selesai'] ?? 0) ?> transaksi sudah selesai</div>
         </div>
     </div>
 
